@@ -1,5 +1,4 @@
-# get_pathogen_param <- function (this_pathogen){
-  
+
 if (this_pathogen == "SARS-CoV-1") {
   # SCALAR PARAMETERS
   R0 <- 2.55
@@ -7,13 +6,14 @@ if (this_pathogen == "SARS-CoV-1") {
   r <- 0.041
   LOD_PCR <- 2.6 # log10 copies/mL
   generation_interval <- 8.4
-  infectious_threshold <- 6 # FIXME
+  infectious_threshold <- 6.5 # FIXME
   
   # VECTOR PARAMETERS
   # Stochastically draw num_draws viral load trajectories
   # Independent sampling:
-  t_symptom <- rlnorm(num_draws, meanlog = 1.211626, sdlog = 0.8196781) # values match mean = 4.7, sd = 4.6, calculated in "SARS_1_lognormal_incubation_period.R", units: days since exposure
-  t_detect_from_so <- runif(num_draws, 0, 9) # units: days since symptom onset
+  t_symptom <- runif(num_draws, 2, 10)
+  # t_symptom <- rlnorm(num_draws, meanlog = 1.211626, sdlog = 0.8196781) # values match mean = 4.7, sd = 4.6, calculated in "SARS_1_lognormal_incubation_period.R", units: days since exposure
+  t_detect_from_so <- runif(num_draws, 0, 9) # units: days since symptom onset # rep(6, num_draws) 
   t_detect <- t_symptom + t_detect_from_so # units: days since exposure
   peak_VL <- runif(num_draws, 5.8, 8.5)
   
@@ -33,12 +33,10 @@ if (this_pathogen == "SARS-CoV-1") {
   # t_duration is equivalent to time of hospitalization for SARS-CoV-1, 
   # assuming all the cases we're interested in are hospitalized (see manuscript for details)
   t_duration <- rep(0, num_draws)
-  t_hosp_from_so <- rtruncnorm(1, a = -1, b = 9, mean = 2.9, sd = 2.6)
+  t_hosp_from_so <- rtruncnorm(num_draws, a = -1, b = 9, mean = 2.9, sd = 2.6)
   t_duration <- t_symptom + t_hosp_from_so
-
   
-
-  } else if (this_pathogen == "SARS-CoV-2") {
+} else if (this_pathogen == "SARS-CoV-2") {
   # SCALAR PARAMETERS
   R0 <- 2.8
   k <- 0.55
@@ -61,8 +59,8 @@ if (this_pathogen == "SARS-CoV-1") {
   # t_duration is equivalent to time of clearance for SARS-CoV-2, not including hosp. here 
   t_duration <- t_clearance
   
-
-  } else if (this_pathogen == "Ebola") {
+  
+} else if (this_pathogen == "Ebola") {
   # SCALAR PARAMETERS
   R0 <- 1.8
   k <- 0.18
@@ -88,8 +86,8 @@ if (this_pathogen == "SARS-CoV-1") {
   # t_duration is equivalent to time of hospitalization for Ebola, assuming all the cases we're interested in are hospitalized (see manuscript for details)
   t_duration <- t_hosp  
   
-
-  } else if (this_pathogen == "influenza") {
+  
+} else if (this_pathogen == "influenza") {
   # SCALAR PARAMETERS
   R0 <- 1.26 # Goyal2021
   k <- 2.36 # Goyal2021

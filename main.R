@@ -5,7 +5,7 @@
 # SET UP ----
 # helper file of functions, libraries
 # _____________________________________________________________________
-setwd("~/Documents/Research/Traveler Screening/Code")
+setwd("~/Documents/Research/Traveler Screening/travelerscreening")
 library(ggplot2)
 library(reshape2)
 library(gridExtra)
@@ -17,8 +17,8 @@ source("helpers.R")
 
 failure_rate <- 0
 
-# Choose a pathogen: "SARS-CoV-1", "SARS-CoV-2" (wildtype), "Ebola"
-this_pathogen <- "SARS-CoV-1"
+# Choose a pathogen: "SARS-CoV-1", "SARS-CoV-2" (wildtype), "Ebola", "influenza"
+this_pathogen <- "influenza"
 
 # Choose how many VL to simulate
 num_draws <- 5000
@@ -71,25 +71,25 @@ for (i in 1:num_draws){
 ggplot() +
   geom_line(aes(x = df$x, y = df$y, group = df$ID), linewidth = 0.5, color = "darkgray", alpha = 0.1) +
   geom_line(aes(x = c(mean(t_detect), mean(t_peak), mean(t_clearance)), y = c(LOD_PCR, mean(peak_VL), LOD_PCR)), linewidth = 1, color = "darkmagenta") +
-  geom_hline(aes(yintercept = infectious_threshold), alpha = 0.6, linetype = "dashed") + 
-  geom_hline(aes(yintercept = LOD_PCR), alpha = 0.6, linetype = "dashed") + 
-  #geom_vline(aes(xintercept = this_t_start_inf)) + 
-  #geom_vline(aes(xintercept = this_t_end_inf)) + 
-  ylab("Viral genetic material\n(log10 copies/mL)") + 
-  xlab("Time since exposure (days)") + 
-  scale_y_continuous(expand = c(0, 0), lim = c(0, 12)) + 
-  scale_x_continuous(expand = c(0, 0), lim = c(0, max_t)) + 
-  ggtitle(this_pathogen) + 
-  theme_niwot_lined() + 
+  geom_hline(aes(yintercept = infectious_threshold), alpha = 0.6, linetype = "dashed") +
+  geom_hline(aes(yintercept = LOD_PCR), alpha = 0.6, linetype = "dashed") +
+  #geom_vline(aes(xintercept = this_t_start_inf)) +
+  #geom_vline(aes(xintercept = this_t_end_inf)) +
+  ylab("Viral genetic material\n(log10 copies/mL)") +
+  xlab("Time since exposure (days)") +
+  scale_y_continuous(expand = c(0, 0), lim = c(0, 12)) +
+  scale_x_continuous(expand = c(0, 0), lim = c(0, 80)) +
+  ggtitle(this_pathogen) +
+  theme_niwot_lined() +
   theme(legend.position = "none")
 
 # _____________________________________________________________________
-# CALCULATE Rd over infection age ####
+# OLD -- CALCULATE Rd over infection age ####
 # _____________________________________________________________________
 
 # columns = c(infection age, individual 1 Rd, individual 2 Rd, ...)
-df_Rd <- data.frame(matrix(nrow = length(time_vec), ncol = (num_draws + 1)))
-df_Rd[, 1] <- time_vec
+# df_Rd <- data.frame(matrix(nrow = length(time_vec), ncol = (num_draws + 1)))
+# df_Rd[, 1] <- time_vec
 
 # Timing: slow
 # loop over the number of people
@@ -97,51 +97,38 @@ df_Rd[, 1] <- time_vec
 # SARS-2: 1 minute, 2,000
 # Ebola: 15 seconds, 2,000
 
-ptm <- proc.time()
-for (ii in 1:num_draws) {
-  this_t_start_inf <- t_start_inf[ii]
-  this_t_detect <- t_detect[ii]
-  this_t_peak <- t_peak[ii]
-  this_peak_VL <- peak_VL[ii]
-  this_t_end_inf <- t_end_inf[ii]
-  this_t_duration <- t_duration[ii]
-
-  # compute and store Rd over infection age for individual ii
-  this_Rd_vec <- calculate_R_d(time_vec)
-  df_Rd[, ii+1] <- this_Rd_vec
-  
-  # To draw Rd from neg. binomial, note: Rd doesn't decrease in this implementation!
-    # this_R0 <- rnbinom(1, size = k, prob = 1/(1+R0/k))
-    # df_Rd[, ii+1] <- rep(this_R0, length(time_vec))
-}
-proc.time() - ptm
-
-
-df_Rd_plot <- melt(df_Rd, id = "X1")
-
-# Plot Rd over infection age
-ggplot() +
-  geom_line(aes(x = df_Rd_plot$X1, y = df_Rd_plot$value, group = df_Rd_plot$variable), alpha = 0.1, color = "grey80", linewidth = 0.5) +
-  geom_hline(aes(yintercept = R0), alpha = 0.6, linetype = "dashed") +
-  #geom_vline(aes(xintercept = mean_hosp)) +
-  xlab("Infection age") +
-  ylab("R_d") +
-  theme_niwot() +
-  scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +
-  scale_x_continuous(expand = c(0, 0), lim = c(0, max_t))
-
-neg_binom_R0 <- rnbinom(num_draws, size = k, prob = 1/(1+R0/k))
-R0_auc <- as.numeric(df_Rd[1, 2:(num_draws + 1)])
-
-ggplot() + 
-  geom_histogram(aes(x = R0_auc), boundary = 0, alpha = 0.5) + 
-  geom_histogram(aes(x = neg_binom_R0), boundary = 0, fill = "red", alpha = 0.5) + 
-  #geom_histogram(aes(x = AUC), boundary = 0, fill = "green", alpha = 0.5) + 
-  scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) + 
-  scale_x_continuous(expand = c(0, 0), lim = c(0, NA)) +
-  theme_niwot() + 
-  ggtitle(paste0("inf. threshold = ", round(infectious_threshold, 1))) + 
-  xlab("R0")
+# ptm <- proc.time()
+# for (ii in 1:num_draws) {
+#   this_t_start_inf <- t_start_inf[ii]
+#   this_t_detect <- t_detect[ii]
+#   this_t_peak <- t_peak[ii]
+#   this_peak_VL <- peak_VL[ii]
+#   this_t_end_inf <- t_end_inf[ii]
+#   this_t_duration <- t_duration[ii]
+# 
+#   # compute and store Rd over infection age for individual ii
+#   this_Rd_vec <- calculate_R_d(time_vec)
+#   df_Rd[, ii+1] <- this_Rd_vec
+#   
+#   # To draw Rd from neg. binomial, note: Rd doesn't decrease in this implementation!
+#     # this_R0 <- rnbinom(1, size = k, prob = 1/(1+R0/k))
+#     # df_Rd[, ii+1] <- rep(this_R0, length(time_vec))
+# }
+# proc.time() - ptm
+# 
+# 
+# df_Rd_plot <- melt(df_Rd, id = "X1")
+# 
+# # Plot Rd over infection age
+# ggplot() +
+#   geom_line(aes(x = df_Rd_plot$X1, y = df_Rd_plot$value, group = df_Rd_plot$variable), alpha = 0.1, color = "grey80", linewidth = 0.5) +
+#   geom_hline(aes(yintercept = R0), alpha = 0.6, linetype = "dashed") +
+#   #geom_vline(aes(xintercept = mean_hosp)) +
+#   xlab("Infection age") +
+#   ylab("R_d") +
+#   theme_niwot() +
+#   scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +
+#   scale_x_continuous(expand = c(0, 0), lim = c(0, max_t))
 
 # _____________________________________________________________________
 # SIMULATE infection age distribution, realized Rds | infection age at travel and testing ####
@@ -149,11 +136,13 @@ ggplot() +
 # _____________________________________________________________________
 
 infection_ages <- c()
+Ris <- rep(0, num_draws) # ind. Rd | infection age at travel
 Rds <- rep(0, num_draws) # ind. Rd | infection age at travel
 Rds_test  <- rep(0, num_draws)
 is_test_neg  <- rep(0, num_draws)
 
 # Timing: very fast
+ptm <- proc.time()
 for (ii in 1:(num_draws)) {
   # infection age distribution
   u <- runif(1, 0, 1)
@@ -161,15 +150,33 @@ for (ii in 1:(num_draws)) {
   infection_ages <- c(infection_ages, this_infection_age)
   
   # individual Rd | infection age at travel
-  this_index_ind <- which(df_Rd$X1 == round(this_infection_age))
-  Rds[ii] <- df_Rd[this_index_ind, ii+1]
+  # this_index_ind <- which(df_Rd$X1 == round(this_infection_age)) # OLD
+  # Rds[ii] <- df_Rd[this_index_ind, ii+1] # OLD
+  
+  this_t_start_inf <- t_start_inf[ii]
+  this_t_detect <- t_detect[ii]
+  this_t_peak <- t_peak[ii]
+  this_peak_VL <- peak_VL[ii]
+  this_t_end_inf <- t_end_inf[ii]
+  this_t_duration <- t_duration[ii]
+  this_t_clearance <- t_clearance[ii]
+  
+  #
+  this_Ri <- calculate_R_d(0)
+  Ris[ii] <- this_Ri
+  
+  # compute and store Rd over infection age for individual ii
+  this_Rd <- calculate_R_d(this_infection_age)
+  Rds[ii] <- this_Rd
   
   # would they be caught with a screening program?
-  this_t_detect <- t_detect[ii]
-  
-  is_test_neg[ii] <- calculate_prob_neg(this_infection_age) # Use rbinom(1, 1, calculate_prob_neg(infection_ages[ii])) if failure rate > 0
-  Rds_test[ii] <- is_test_neg[ii]*Rds[ii]
+  is_test_neg[ii] <- calculate_prob_neg(this_infection_age) # Use rbinom(1, 1, calculate_prob_neg(infection_ages[ii])) if failure rate > 0, 0 == test is positive, 1 == test is negative
+  Rds_test[ii] <- is_test_neg[ii]*Rds[ii] # if test is positive, set Rds_test to 0 (Rd after testing)
 }
+proc.time() - ptm
+
+#cat("% of travelers caught:", ((num_draws - sum(is_test_neg))/num_draws)*100) 
+cat(((num_draws - sum(is_test_neg))/num_draws)*100, "\n") 
 
 ggplot() +
   geom_histogram(aes(Rds), boundary = 0, bins = 40, alpha = 1, fill = "grey80",  col = "grey60") +
@@ -178,9 +185,25 @@ ggplot() +
   scale_x_continuous(expand = c(0, 0), lim = c(0, NA)) +
   scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +
   theme_niwot_lined() 
-  #geom_vline(aes(xintercept = mean(Rds))) + 
-  #geom_vline(aes(xintercept = mean(Rds[!is_test_neg])))
+#geom_vline(aes(xintercept = mean(Rds))) + 
+#geom_vline(aes(xintercept = mean(Rds[!is_test_neg])))
 
+# _____________________________________________________________________
+# COMPARE individual R0 with AUC method to Neg Binom ####
+# _____________________________________________________________________
+
+neg_binom_R0 <- rnbinom(num_draws, size = k, prob = 1/(1+R0/k))
+# Ris is the vector of individual R0 using AUC method
+
+ggplot() +
+  geom_histogram(aes(x = Ris), boundary = 0, alpha = 0.5) +
+  geom_histogram(aes(x = neg_binom_R0), boundary = 0, fill = "red", alpha = 0.5) +
+  #geom_histogram(aes(x = AUC), boundary = 0, fill = "green", alpha = 0.5) +
+  scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +
+  scale_x_continuous(expand = c(0, 0), lim = c(0, 30)) +
+  theme_niwot() +
+  ggtitle(paste0(this_pathogen, " ,inf. threshold = ", round(infectious_threshold, 1))) +
+  xlab("R0")
 
 # _____________________________________________________________________
 # MAKE figure with example VL and Rd distribution ####
@@ -193,22 +216,21 @@ plot_VL <- ggplot() +
   #geom_vline(aes(xintercept = this_t_end_inf)) + 
   ylab("Viral genetic material\n(log10 copies/mL)") + 
   xlab("Time since exposure (days)") + 
-  scale_y_continuous(expand = c(0, 0), lim = c(0, 10), labels = c("0", "", "5", "", "10")) + 
+  scale_y_continuous(expand = c(0, 0), lim = c(0, 12)) + 
   scale_x_continuous(expand = c(0, 0), lim = c(0, 45)) + 
   ggtitle(this_pathogen) + 
   theme_niwot_lined() + 
   theme(legend.position = "none")
 
 plot_hist <- ggplot() +
-  geom_histogram(aes(Rds), boundary = 0, bins = 25, alpha = 1, fill = "grey80",  col = "grey60") +
-  geom_histogram(aes(x = Rds[as.logical(is_test_neg)], y = after_stat(count)), boundary = 0, bins = 25, alpha = 1, fill = "darkmagenta", col = "grey60") + #
+  geom_histogram(aes(Rds), boundary = 0, bins = 20, alpha = 1, fill = "grey80",  col = "grey60") +
+  geom_histogram(aes(x = Rds[as.logical(is_test_neg)], y = after_stat(count)), boundary = 0, bins = 20, alpha = 1, fill = "darkmagenta", col = "grey60") + #
   xlab("Travelers' transmission potential\nat the destination, (   )") +
   ggtitle(paste0(((num_draws - sum(is_test_neg))/num_draws)*100, "% of travelers caught")) +
-  scale_x_continuous(expand = c(0, 0), lim = c(0, NA)) +
+  scale_x_continuous(expand = c(0, 0), lim = c(0, 20)) +
   scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +#, labels = c("0", "", "200", "", "400", "")) +
   theme_niwot_lined() 
 
-cat("% of travelers caught:", ((num_draws - sum(is_test_neg))/num_draws)*100) 
 
 # make width the same for infection age dist and Rd over infection age
 g1 <- ggplotGrob(plot_VL)
@@ -243,7 +265,7 @@ qd_test <- 1 - sd_test
 # _____________________________________________________________________
 # COMPUTE number of infected travelers required to trigger an outbreak ####
 # _____________________________________________________________________
-num_sims <- 10000
+num_sims <- 20000
 threshold <- 0.9
 num_trigger_vec_notest <- rep(0, num_sims)
 
@@ -316,11 +338,18 @@ ggplot() +
   geom_histogram(aes(x = A), alpha = 0.5, bins = max(A, B)) + 
   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = max(A, B))
 
-cat("number required to attempt travel to likely trigger an outbreak, no testing: ", round(mean(A), 1), "pm", round(sd(A), 1), 
-    "\nnumber required to attempt travel to likely trigger an outbreak, with testing: ", round(mean(B), 1), "pm", round(sd(B), 1),
-    "\nE[B] - E[A]: ", round(mean(B), 1) - round(mean(A), 1),
-    "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2),
-    "\nP(B = A): ", round(prob_A_equals_B(B, A), 2))
+# cat("number required to attempt travel to likely trigger an outbreak, no testing: ", round(mean(A), 1), "pm", round(sd(A), 1), 
+#     "\nnumber required to attempt travel to likely trigger an outbreak, with testing: ", round(mean(B), 1), "pm", round(sd(B), 1),
+#     "\nE[B] - E[A]: ", round(mean(B), 1) - round(mean(A), 1),
+#     "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2),
+#     "\nP(B = A): ", round(prob_A_equals_B(B, A), 2))
+
+cat("number required to attempt travel to likely trigger an outbreak\n", 
+    round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
+    round(mean(B), 1), "(", round(sd(B), 1), ")\n", # with testing
+    round(mean(B), 1) - round(mean(A), 1), "people\n", # "E[B] - E[A]"
+    round(prob_A_greater_than_B(B, A), 2), "\n", # P(B > A)
+    round(prob_A_equals_B(B, A), 2)) # P(B = A)
 
 # _____________________________________________________________________
 # COMPUTE time to first secondary case at the destination and number required to attempt travel to generate secondary case ####
@@ -328,7 +357,7 @@ cat("number required to attempt travel to likely trigger an outbreak, no testing
 # _____________________________________________________________________
 lambda <- 1 # rate of infected travelers/day
 #lambda <- 1/7 # 1 per week 
-# lambda <- 1/14 # 2 per month
+#lambda <- 1/14 # 2 per month
 
 # keep this for sensitivity analysis
 # prob_func_nonhomogeneousrate = function(t) {lambda*exp(r*t)} # non-homogeneous arrival time
@@ -369,7 +398,7 @@ for (num_iter in 1:num_sims){
       N_of_first_secondary_case_notest[num_iter] <- i
       
       break
-      }
+    }
   }
   
   if (i == 30){
@@ -378,10 +407,10 @@ for (num_iter in 1:num_sims){
   
   #* WITH TESTING ####
   # generate 90 arrival times
-  arrival_times <- hpp.event.times(rate = lambda, num.events = 90)
+  arrival_times <- hpp.event.times(rate = lambda, num.events = 120)
   
   # choose 90 people from the num_draws infected travelers already generated
-  people_indices <- sample(1:num_draws, 90, replace=FALSE)
+  people_indices <- sample(1:num_draws, 120, replace=FALSE)
   
   who_tested_neg <- is_test_neg[people_indices] == 1
   
@@ -390,7 +419,7 @@ for (num_iter in 1:num_sims){
     print(sum(who_tested_neg))
   }
   
-  for (i in 1:90) {
+  for (i in 1:120) {
     this_Rd <- Rds[people_indices[i]]
     
     if (who_tested_neg[i] == FALSE) {
@@ -418,29 +447,43 @@ for (num_iter in 1:num_sims){
 A <- N_of_first_secondary_case_notest
 B <- N_of_first_secondary_case_test
 
-ggplot() + 
-  geom_histogram(aes(x = A), alpha = 0.5, bins = max(A, B)) + 
-  geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = max(A, B))
+# ggplot() + 
+#   geom_histogram(aes(x = A), alpha = 0.5, bins = max(A, B)) + 
+#   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = max(A, B))
 
-cat("infected traveler who generated first secondary case, no testing:  ", round(mean(A), 1), "pm", round(sd(A), 1), 
-    "\ninfected traveler who generated first secondary case, with testing: ", round(mean(B), 1), "pm", round(sd(B), 1),
-    "\nE[B] - E[A]: ", round(mean(B), 1) - round(mean(A), 1),
-    "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2),
-    "\nP(B = A): ", round(prob_A_equals_B(B, A), 2))
+# cat("infected traveler who generated first secondary case, no testing:  ", round(mean(A), 1), "pm", round(sd(A), 1), 
+#     "\ninfected traveler who generated first secondary case, with testing: ", round(mean(B), 1), "pm", round(sd(B), 1),
+#     "\nE[B] - E[A]: ", round(mean(B), 1) - round(mean(A), 1),
+#     "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2),
+#     "\nP(B = A): ", round(prob_A_equals_B(B, A), 2))
+
+cat("infected traveler who generated first secondary case\n", 
+    round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
+    round(mean(B), 1), "(", round(sd(B), 1), ")\n", # with testing
+    round(mean(B), 1) - round(mean(A), 1), "people\n", # "E[B] - E[A]"
+    round(prob_A_greater_than_B(B, A), 2), "\n", # P(B > A)
+    round(prob_A_equals_B(B, A), 2)) # P(B = A)
 
 A <- time_to_first_secondary_case_notest
 B <- time_to_first_secondary_case_test
 
-ggplot() + 
-  geom_histogram(aes(x = A), alpha = 0.5, bins = ceiling(max(A, B))) + 
-  geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = ceiling(max(A, B))) + 
-  theme_niwot() + 
-  labs(x = "", y = "")
+# ggplot() + 
+#   geom_histogram(aes(x = A), alpha = 0.5, bins = ceiling(max(A, B))) + 
+#   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = ceiling(max(A, B))) + 
+#   theme_niwot() + 
+#   labs(x = "", y = "")
 
-cat("mean time to first secondary case, no testing:  ", round(mean(A), 2), "pm", round(sd(A), 2), 
-    "\nmean time to first secondary case, with testing: ", round(mean(B), 2), "pm", round(sd(B), 2),
-    "\nE[B] - E[A]: ", round(mean(B), 2) - round(mean(A), 2),
-    "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2))
+# cat("mean time to first secondary case, no testing:  ", round(mean(A), 1), "pm", round(sd(A), 1), 
+#     "\nmean time to first secondary case, with testing: ", round(mean(B), 1), "pm", round(sd(B), 1),
+#     "\nE[B] - E[A]: ", round(mean(B), 1) - round(mean(A), 1),
+#     "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 1))
+
+cat("mean time to first secondary case: lambda = ", lambda, "\n",
+    round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
+    round(mean(B), 1), "(", round(sd(B), 1), ")\n", # with testing
+    round(mean(B), 1) - round(mean(A), 1), "days\n", # "E[B] - E[A]"
+    round(prob_A_greater_than_B(B, A), 2), "\n") # P(B > A)
+    
 
 # _____________________________________________________________________
 # COMPUTE time to first 10 and 100 cases ####
@@ -449,77 +492,82 @@ cat("mean time to first secondary case, no testing:  ", round(mean(A), 2), "pm",
 size <- k # same as r
 prob <- 1/(1+R0/k)
 
-N <- 100
+N_vec <- c(10, 100)
 
 #ptm <- proc.time()
-#for (N in N_vec) {
-time_to_first_N_cases_notest <- c()
-time_to_first_N_cases_test <- c()
-
-for (num_iter in 1:10000){
-  #* NO TESTING ####
-  # generate N+50 arrival times
-  # arrival_times <- nhpp.event.times(rate = lambda, num.events = N+50, prob_func)
-  arrival_times <- hpp.event.times(rate = lambda, num.events = N+50)
+for (N in N_vec) {
+  time_to_first_N_cases_notest <- c()
+  time_to_first_N_cases_test <- c()
   
-  # choose N+50 people from the num_draws infected travelers already generated
-  people_indices <- sample(1:num_draws, N+50, replace=FALSE)
-  
-  this_time <- compute_time_to_N_infections(people_indices, arrival_times)
-  
-  time_to_first_N_cases_notest <- c(time_to_first_N_cases_notest, this_time)
-  
-  #* WITH TESTING ####
-  # generate 100 arrival times
-  # arrival_times <- nhpp.event.times(rate = lambda, num.events = (5*N), prob_func)
-  arrival_times <- hpp.event.times(rate = lambda, num.events = 5*N)
-  
-  # choose 100 people from the num_draws infected travelers already generated
-  people_indices <- sample(1:num_draws, 5*N, replace=FALSE)
-  
-  # Remove those who tested positive
-  who_tested_neg <- is_test_neg[people_indices] == 1
-  people_indices <- people_indices[who_tested_neg]
-  arrival_times <- arrival_times[who_tested_neg]
-  
-  if (sum(who_tested_neg) < N){
-    print("WARNING: may need to increase number of people drawn")
-    print(sum(who_tested_neg))
+  for (num_iter in 1:num_sims){
+    #* NO TESTING ####
+    # generate N+50 arrival times
+    # arrival_times <- nhpp.event.times(rate = lambda, num.events = N+50, prob_func)
+    arrival_times <- hpp.event.times(rate = lambda, num.events = N+50)
+    
+    # choose N+50 people from the num_draws infected travelers already generated
+    people_indices <- sample(1:num_draws, N+50, replace=FALSE)
+    
+    this_time <- compute_time_to_N_infections(people_indices, arrival_times)
+    
+    time_to_first_N_cases_notest <- c(time_to_first_N_cases_notest, this_time)
+    
+    #* WITH TESTING ####
+    # generate 100 arrival times
+    # arrival_times <- nhpp.event.times(rate = lambda, num.events = (5*N), prob_func)
+    arrival_times <- hpp.event.times(rate = lambda, num.events = 10*N)
+    
+    # choose 100 people from the num_draws infected travelers already generated
+    people_indices <- sample(1:num_draws, 10*N, replace=FALSE)
+    
+    # Remove those who tested positive
+    who_tested_neg <- is_test_neg[people_indices] == 1
+    people_indices <- people_indices[who_tested_neg]
+    arrival_times <- arrival_times[who_tested_neg]
+    
+    if (sum(who_tested_neg) < N){
+      print("WARNING: may need to increase number of people drawn")
+      print(sum(who_tested_neg))
+    }
+    
+    this_time <- compute_time_to_N_infections(people_indices, arrival_times)
+    time_to_first_N_cases_test <- c(time_to_first_N_cases_test, this_time)
   }
   
-  this_time <- compute_time_to_N_infections(people_indices, arrival_times)
-  time_to_first_N_cases_test <- c(time_to_first_N_cases_test, this_time)
-}
-
-A <- time_to_first_N_cases_notest
-B <- time_to_first_N_cases_test
-
-cat("time to first", N, "cases, no testing:  ", round(mean(A), 2), "pm", round(sd(A), 2), 
-    "\ntime to first", N, "cases, with testing: ", round(mean(B), 2), "pm", round(sd(B), 2),
-    "\nE[B] - E[A]: ", round(mean(B), 2) - round(mean(A), 2),
-    "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2))
+  A <- time_to_first_N_cases_notest
+  B <- time_to_first_N_cases_test
   
-#}
+  # cat("time to first", N, "cases, no testing:  ", round(mean(A), 2), "pm", round(sd(A), 2), 
+  #     "\ntime to first", N, "cases, with testing: ", round(mean(B), 2), "pm", round(sd(B), 2),
+  #     "\nE[B] - E[A]: ", round(mean(B), 2) - round(mean(A), 2),
+  #     "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2))
+  
+  cat("mean time to first", N, "cases: lambda =", lambda, "\n",
+      round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
+      round(mean(B), 1), "(", round(sd(B), 1), ")\n", # with testing
+      round(mean(B), 1) - round(mean(A), 1), "days\n", # "E[B] - E[A]"
+      round(prob_A_greater_than_B(B, A), 2), "\n") # P(B > A)
+}
 #proc.time() - ptm
 
-ggplot() + 
-  geom_histogram(aes(x = A), alpha = 0.5, bins = round(ceiling(max(A, B))/2)) + 
-  geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = round(ceiling(max(A, B))/2)) + 
-  theme_niwot() + 
-  labs(x = "", y = "") + 
-  theme(axis.line.y = element_blank(),
-        axis.text.y = element_blank(),
-        axis.ticks.y = element_blank())
-
-# Plot B-A
-B_minus_A <- sample(B, 10000, replace = TRUE) - sample(A, 10000, replace = TRUE)
-
-ggplot() + 
-  geom_histogram(aes(x = B_minus_A), alpha = 0.5) +
-  geom_vline(aes(xintercept = 0)) + 
-  theme_niwot() + 
-  labs(x = "", y = "") + 
-  theme(axis.line.y = element_blank(),
-        axis.text.y = element_blank(),
-        axis.ticks.y = element_blank()) + 
-  xlim(-max(abs(B_minus_A)), max(abs(B_minus_A)))
+# ggplot() + 
+#   geom_histogram(aes(x = A), alpha = 0.5, bins = round(ceiling(max(A, B))/2)) + 
+#   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = round(ceiling(max(A, B))/2)) + 
+#   theme_niwot() + 
+#   labs(x = "", y = "") + 
+#   theme(axis.line.y = element_blank(),
+#         axis.text.y = element_blank(),
+#         axis.ticks.y = element_blank())
+# 
+# # Plot B-A
+# B_minus_A <- sample(B, 10000, replace = TRUE) - sample(A, 10000, replace = TRUE)
+# 
+# ggplot() + 
+#   geom_histogram(aes(x = B_minus_A), alpha = 0.5) +
+#   geom_vline(aes(xintercept = 0)) + 
+#   theme_niwot() + 
+#   labs(x = "", y = "") + 
+#   theme(axis.line.y = element_blank(),
+#         axis.text.y = element_blank(),
+#         axis.ticks.y = element_blank()) + 
+#   xlim(-max(abs(B_minus_A)), max(abs(B_minus_A)))

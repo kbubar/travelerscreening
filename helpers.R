@@ -176,7 +176,8 @@ calculate_R_d <- function(t_vec){
   # integration_bound <- max(max_t_duration, max_t_endshed)
   
   for (i in 1:(length(t_vec))){
-    R_vec[i] <- normalizing_constant_I0 * composite_trapezoid(get_infectiousness, t_vec[i], max_t)
+    # R_vec[i] <- normalizing_constant_I0 * composite_trapezoid(get_infectiousness, t_vec[i], max_t)
+    R_vec[i] <- normalizing_constant_I0 * composite_trapezoid(get_infectiousness, t_vec[i], this_t_clearance)
   }
   
   return(R_vec)
