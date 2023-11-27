@@ -38,7 +38,7 @@ theme_niwot <- function(){
       legend.key = element_blank(),
       legend.background = element_rect(color = "black", 
                                        fill = "transparent", 
-                                       size = 2, linetype = "blank"))
+                                       linewidth = 2, linetype = "blank"))
 }
 
 theme_niwot_lined <- function(){
@@ -57,7 +57,7 @@ theme_niwot_lined <- function(){
       legend.key = element_blank(),
       legend.background = element_rect(color = "black", 
                                        fill = "transparent", 
-                                       size = 2, linetype = "blank"))
+                                       linewidth = 2, linetype = "blank"))
 }
 
 # _____________________________________________________________________
@@ -202,7 +202,6 @@ calculate_prob_neg <- function(this_t) {
       is_detectable <- 1
     }
     
-    # prob_neg[i] <- 1 - get_detectability(this_t[i]) * (1 - failure_rate)
     prob_neg[i] <- 1 - is_detectable * (1 - failure_rate)
   }
   
@@ -351,12 +350,12 @@ compute_time_to_N_infections <- function(people_indices, arrival_times){
   times <- c()
   
   # start with first importation, keep track of transmission chains, append cases caused by that case, sort by time, and  check if we need to correct for importation timing
-  for (i in 1:(N+50)) {
-    this_Rd <- Rds[people_indices[i]]
-    this_infection_age <- infection_ages[people_indices[i]]
+  for (i in 1:(length(people_indices))) {
+    this_Rd <- vec_Rd[people_indices[i]]
+    this_infection_age <- vec_infection_age[people_indices[i]]
     
     generation <- 1
-    inf_in_this_generation <- rpois(1, this_Rd)
+    inf_in_this_generation <- vec_num_in_firstgen[people_indices[i]]
     
     while (inf_in_this_generation > 0) {
       # calculate time of this generation
@@ -385,7 +384,11 @@ compute_time_to_N_infections <- function(people_indices, arrival_times){
       inf_in_this_generation <- sum(next_generation)
     }
     
-    # Check if correctly calcuated time to first N cases or if we need to correct for next importation
+    if (i == length(people_indices)){
+      print("ERROR: need to increase number of people sampled")
+    }
+    
+    # Check if correctly calculated time to first N cases or if we need to correct for next importation
     if (length(times) >= N) {
       #print("hi")
       times <- sort(times)
