@@ -18,7 +18,7 @@ source("helpers.R")
 failure_rate <- 0
 
 # Choose a pathogen: "SARS-CoV-1", "SARS-CoV-2" (wildtype), "Ebola", "influenza"
-this_pathogen <- "SARS_CoV_2"
+this_pathogen <- "Ebola"
 
 # Choose how many VL to simulate
 num_draws <- 5000
@@ -147,18 +147,18 @@ for (ii in 1:(num_draws)) {
 # COMPARE individual R0 with AUC method to Neg Binom ####
 # _____________________________________________________________________
 
-# neg_binom_R0 <- rnbinom(num_draws, size = k, prob = 1/(1+R0/k))
-# # vec_Ri is the vector of individual R0 using AUC method
-# 
-# ggplot() +
-#   geom_histogram(aes(x = vec_Ri), boundary = 0, alpha = 0.5) +
-#   geom_histogram(aes(x = neg_binom_R0), boundary = 0, fill = "red", alpha = 0.5) +
-#   #geom_histogram(aes(x = AUC), boundary = 0, fill = "green", alpha = 0.5) +
-#   scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +
-#   scale_x_continuous(expand = c(0, 0), lim = c(0, 30)) +
-#   theme_niwot() +
-#   ggtitle(paste0(this_pathogen, " ,inf. threshold = ", round(infectious_threshold, 1))) +
-#   xlab("R0")
+neg_binom_R0 <- rnbinom(num_draws, size = k, prob = 1/(1+R0/k))
+# vec_Ri is the vector of individual R0 using AUC method
+
+ggplot() +
+  geom_histogram(aes(x = vec_Ri), boundary = 0, alpha = 0.5) +
+  geom_histogram(aes(x = neg_binom_R0), boundary = 0, fill = "red", alpha = 0.5) +
+  #geom_histogram(aes(x = AUC), boundary = 0, fill = "green", alpha = 0.5) +
+  scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +
+  scale_x_continuous(expand = c(0, 0), lim = c(0, 30)) +
+  theme_niwot() +
+  ggtitle(paste0(this_pathogen, " ,inf. threshold = ", round(infectious_threshold, 1))) +
+  xlab("R0")
 
 # _____________________________________________________________________
 # MAKE figure with example VL and Rd distribution ####
@@ -185,7 +185,6 @@ for (ii in 1:(num_draws)) {
 #   scale_x_continuous(expand = c(0, 0), lim = c(0, 20)) +
 #   scale_y_continuous(expand = c(0, 0), lim = c(0, NA)) +#, labels = c("0", "", "200", "", "400", "")) +
 #   theme_niwot_lined() 
-# 
 # 
 # # make width the same for infection age dist and Rd over infection age
 # g1 <- ggplotGrob(plot_VL)
@@ -274,14 +273,7 @@ for (ii in 1:num_sims) {
 
 A <- vec_num_trigger_notest
 B <- vec_num_trigger_test
-
-# ggplot() + 
-#   geom_histogram(aes(x = A), alpha = 0.5, bins = max(A, B)) + 
-#   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = max(A, B))
-# 
-# ggplot() + 
-#   geom_histogram(aes(x = B - A), alpha = 0.5, bins = max(A, B)) + 
-
+  
 # cat("number required to attempt travel to likely trigger an outbreak\n", 
 #     round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
 #     round(mean(B), 1), "(", round(sd(B), 1), ")\n", # with testing
@@ -294,8 +286,12 @@ results_df <- data.frame("num_to_trigger_outbreak" = c(round(mean(A), 1), round(
                                                        round(mean(B), 1), round(sd(B), 1),
                                                        round(mean(B-A), 1), round(sd(B-A), 1),
                                                        round(prob_A_greater_than_B(B, A), 2),
-                                                       round(prob_A_equals_B(B, A), 2)),
-                         row.names = c("mean_A", "sd_A", "mean_B", "sd_B", "mean B-A", "sd B-A", "P(B>A)", "P(A==B)"))
+                                                       round(prob_A_equals_B(B, A), 2),
+                                                       round(sum(B-A >= 7)/num_sims*100, 2)),
+                         row.names = c("mean_A", "sd_A", "mean_B", "sd_B", "mean B-A", "sd B-A", "P(B>A)", "P(A==B)", "P((B-A) <= 7)"))
+
+N_to_trigger_notest <- A
+N_to_trigger_test <- B
 
 # _____________________________________________________________________
 # COMPUTE time to first secondary case at the destination and number required to attempt travel to generate secondary case ####
@@ -366,10 +362,6 @@ for (lambda in lambda_vec) {
   A <- num_to_secondary_case_notest
   B <- num_to_secondary_case_test
   
-  # ggplot() +
-  #   geom_histogram(aes(x = A), alpha = 0.5, bins = max(A, B)) +
-  #   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = max(A, B))
-  
   # cat("infected traveler who generated first secondary case\n", 
   #     round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
   #     round(mean(B), 1), "(", round(sd(B), 1), ")\n", # with testing
@@ -383,17 +375,14 @@ for (lambda in lambda_vec) {
                                             round(mean(B), 1), round(sd(B), 1),
                                             round(mean(B-A), 1), round(sd(B-A), 1),
                                             round(prob_A_greater_than_B(B, A), 2),
-                                            round(prob_A_equals_B(B, A), 2))
+                                            round(prob_A_equals_B(B, A), 2),
+                                            round(sum(B-A >= 7)/num_sims*100, 2))
+    N_to_1_notest <- A
+    N_to_1_test <- B
   }
   
   A <- time_to_first_secondary_case_notest
   B <- time_to_first_secondary_case_test
-  
-  # ggplot() +
-  #   geom_histogram(aes(x = A), alpha = 0.5, bins = ceiling(max(A, B))) +
-  #   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = ceiling(max(A, B))) +
-  #   theme_niwot() +
-  #   labs(x = "", y = "")
   
   # cat("mean time to first secondary case: lambda = ", lambda, "\n",
   #     round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
@@ -403,23 +392,37 @@ for (lambda in lambda_vec) {
   #     round(prob_A_greater_than_B(B, A), 2), "\n") # P(B > A)
   
   if (lambda == 1){
-  results_df["time_to_1_case_lambda1"] <- c(round(mean(A), 1), round(sd(A), 1), 
-                                           round(mean(B), 1), round(sd(B), 1),
-                                           round(mean(B-A), 1), round(sd(B-A), 1),
-                                           round(prob_A_greater_than_B(B, A), 2),
-                                           round(prob_A_equals_B(B, A), 2))
-  } else if (lambda == 1/7) {
-    results_df["time_to_1_case_lambda1/7"] <- c(round(mean(A), 1), round(sd(A), 1), 
+    results_df["time_to_1_case_lambda1"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                               round(mean(B), 1), round(sd(B), 1),
                                               round(mean(B-A), 1), round(sd(B-A), 1),
                                               round(prob_A_greater_than_B(B, A), 2),
-                                              round(prob_A_equals_B(B, A), 2))
-  } else if (lambda == 1/14) {
-    results_df["time_to_1_case_lambda1/14"] <- c(round(mean(A), 1), round(sd(A), 1), 
+                                              round(prob_A_equals_B(B, A), 2),
+                                              round(sum(B-A >= 7)/num_sims*100, 2))
+    
+    time_to_1_lambda1_notest <- A
+    time_to_1_lambda1_test <- B
+    
+  } else if (lambda == 1/7) {
+    results_df["time_to_1_case_lambda1/7"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                                 round(mean(B), 1), round(sd(B), 1),
                                                 round(mean(B-A), 1), round(sd(B-A), 1),
                                                 round(prob_A_greater_than_B(B, A), 2),
-                                                round(prob_A_equals_B(B, A), 2))
+                                                round(prob_A_equals_B(B, A), 2),
+                                                round(sum(B-A >= 7)/num_sims*100, 2))
+    
+    time_to_1_lambda17_notest <- A
+    time_to_1_lambda17_test <- B
+    
+  } else if (lambda == 1/14) {
+    results_df["time_to_1_case_lambda1/14"] <- c(round(mean(A), 1), round(sd(A), 1), 
+                                                 round(mean(B), 1), round(sd(B), 1),
+                                                 round(mean(B-A), 1), round(sd(B-A), 1),
+                                                 round(prob_A_greater_than_B(B, A), 2),
+                                                 round(prob_A_equals_B(B, A), 2),
+                                                 round(sum(B-A >= 7)/num_sims*100, 2))
+    time_to_1_lambda114_notest <- A
+    time_to_1_lambda114_test <- B
+    
   } else {
     print("ERROR storing time to 1 case")
   }
@@ -438,33 +441,37 @@ for (lambda in lambda_vec) {
     for (ii in 1:num_sims) {
       # generate 10*N arrival times and corresponding individuals indices
       # arrival_times <- nhpp.event.times(rate = lambda, num.events = N+50, prob_func) # save for sensitivity analysis
-      arrival_times <- hpp.event.times(rate = lambda, num.events = 10*N)
-      people_indices <- sample(1:num_draws, 10*N, replace = TRUE)
+      arrival_times_total <- hpp.event.times(rate = lambda, num.events = 10*N)
+      people_indices_total <- sample(1:num_draws, 10*N, replace = TRUE)
       
-      time_notest <- compute_time_to_N_infections(people_indices, arrival_times)
+      who_tested_neg <- vec_is_test_neg[people_indices_total] == 1
+      people_indices_testneg <- people_indices_total[who_tested_neg]
+      arrival_times_testneg <- arrival_times_total[who_tested_neg]
       
-      who_tested_neg <- vec_is_test_neg[people_indices] == 1
-      people_indices <- people_indices[who_tested_neg]
-      arrival_times <- arrival_times[who_tested_neg]
+      people_indices_testpos <- people_indices_total[!who_tested_neg]
+      arrival_times_testpos <- arrival_times_total[!who_tested_neg]
       
       if (sum(who_tested_neg) < N){
         print("WARNING: may need to increase number of people drawn")
         print(sum(who_tested_neg))
       }
       
-      time_test <- compute_time_to_N_infections(people_indices, arrival_times)
+      times_vec_test <- compute_time_to_N_infections_test(people_indices_testneg, arrival_times_testneg)
+      time_to_N_test <- times_vec_test[N]
       
-      time_to_first_N_cases_notest[ii] <- time_notest
-      time_to_first_N_cases_test[ii] <- time_test
+      # Check to make sure someone was caught by testing -- if not time to N cases is the same with and without testing
+      if (length(people_indices_testpos) > 0) {
+        time_to_N_notest <- compute_time_to_N_infections_notest(people_indices_testpos, arrival_times_testpos, times_vec_test)
+      } else {
+        time_to_N_notest <- time_to_N_test 
+      }
+      
+      time_to_first_N_cases_notest[ii] <- time_to_N_notest
+      time_to_first_N_cases_test[ii] <- time_to_N_test
     }
     
     A <- time_to_first_N_cases_notest
     B <- time_to_first_N_cases_test
-    
-    # cat("time to first", N, "cases, no testing:  ", round(mean(A), 2), "pm", round(sd(A), 2), 
-    #     "\ntime to first", N, "cases, with testing: ", round(mean(B), 2), "pm", round(sd(B), 2),
-    #     "\nE[B] - E[A]: ", round(mean(B), 2) - round(mean(A), 2),
-    #     "\nP(B > A): ", round(prob_A_greater_than_B(B, A), 2))
     
     # cat("mean time to first", N, "cases: lambda =", lambda, "\n",
     #     round(mean(A), 1), "(", round(sd(A), 1), ")\n", # no testing
@@ -478,37 +485,66 @@ for (lambda in lambda_vec) {
                                                   round(mean(B), 1), round(sd(B), 1),
                                                   round(mean(B-A), 1), round(sd(B-A), 1),
                                                   round(prob_A_greater_than_B(B, A), 2),
-                                                  round(prob_A_equals_B(B, A), 2))
+                                                  round(prob_A_equals_B(B, A), 2),
+                                                  round(sum(B-A >= 7)/num_sims*100, 2))
+      time_to_10_lambda1_notest <- A
+      time_to_10_lambda1_test <- B
+      
     } else if (N == 100 && lambda == 1) {
       results_df["time_to_100_cases_lambda1"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                                    round(mean(B), 1), round(sd(B), 1),
                                                    round(mean(B-A), 1), round(sd(B-A), 1),
                                                    round(prob_A_greater_than_B(B, A), 2),
-                                                   round(prob_A_equals_B(B, A), 2))
+                                                   round(prob_A_equals_B(B, A), 2),
+                                                   round(sum(B-A >= 7)/num_sims*100, 2))
+      
+      time_to_100_lambda1_notest <- A
+      time_to_100_lambda1_test <- B
+      
     } else if (N == 10 && lambda == 1/7) {
       results_df["time_to_10_cases_lambda1/7"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                                     round(mean(B), 1), round(sd(B), 1),
                                                     round(mean(B-A), 1), round(sd(B-A), 1),
                                                     round(prob_A_greater_than_B(B, A), 2),
-                                                    round(prob_A_equals_B(B, A), 2))
+                                                    round(prob_A_equals_B(B, A), 2),
+                                                    round(sum(B-A >= 7)/num_sims*100, 2))
+      
+      time_to_10_lambda17_notest <- A
+      time_to_10_lambda17_test <- B
+      
     } else if (N == 100 && lambda == 1/7) {
       results_df["time_to_100_cases_lambda1/7"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                                      round(mean(B), 1), round(sd(B), 1),
                                                      round(mean(B-A), 1), round(sd(B-A), 1),
                                                      round(prob_A_greater_than_B(B, A), 2),
-                                                     round(prob_A_equals_B(B, A), 2))
+                                                     round(prob_A_equals_B(B, A), 2),
+                                                     round(sum(B-A >= 7)/num_sims*100, 2))
+      
+      time_to_100_lambda17_notest <- A
+      time_to_100_lambda17_test <- B
+      
     } else if (N == 10 && lambda == 1/14) {
       results_df["time_to_10_cases_lambda1/14"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                                      round(mean(B), 1), round(sd(B), 1),
                                                      round(mean(B-A), 1), round(sd(B-A), 1),
                                                      round(prob_A_greater_than_B(B, A), 2),
-                                                     round(prob_A_equals_B(B, A), 2))
+                                                     round(prob_A_equals_B(B, A), 2),
+                                                     round(sum(B-A >= 7)/num_sims*100, 2))
+      
+      time_to_10_lambda114_notest <- A
+      time_to_10_lambda114_test <- B
+      
     } else if (N == 100 && lambda == 1/14) {
       results_df["time_to_100_cases_lambda1/14"] <- c(round(mean(A), 1), round(sd(A), 1), 
                                                       round(mean(B), 1), round(sd(B), 1),
                                                       round(mean(B-A), 1), round(sd(B-A), 1),
                                                       round(prob_A_greater_than_B(B, A), 2),
-                                                      round(prob_A_equals_B(B, A), 2))
+                                                      round(prob_A_equals_B(B, A), 2),
+                                                      round(sum(B-A >= 7)/num_sims*100, 2))
+      
+      time_to_100_lambda114_notest <- A
+      time_to_100_lambda114_test <- B
+      
     } else {
       print("ERROR adding columns to dataframe")
     }
@@ -519,24 +555,80 @@ proc.time() - ptm
 
 write.csv(results_df, paste0("results_", this_pathogen, ".csv"), row.names = TRUE)
 
-# ggplot() + 
-#   geom_histogram(aes(x = A), alpha = 0.5, bins = round(ceiling(max(A, B))/2)) + 
-#   geom_histogram(aes(x = B), alpha = 0.5, fill = "blue", bins = round(ceiling(max(A, B))/2)) + 
-#   theme_niwot() + 
-#   labs(x = "", y = "") + 
-#   theme(axis.line.y = element_blank(),
-#         axis.text.y = element_blank(),
-#         axis.ticks.y = element_blank())
+
+# # export PDF 
+# PLOTTING
+# xlim_num_to_trigger <- 30
+# xlim_num_to_secondary <- 15
+# xlim_lambda1_AB <- 40
+# xlim_lambda1_diff <- 30
+# xlim_lambda17_AB <- 100
+# xlim_lambda17_diff <- 50
+# xlim_lambda114_AB <- 200
+# xlim_lambda114_diff <- 50
 # 
-# # Plot B-A
-# B_minus_A <- sample(B, 10000, replace = TRUE) - sample(A, 10000, replace = TRUE)
+# # PLOTS - N travelers required to...
+# num_bins <- xlim_num_to_trigger
+# plot_num_to_trigger_AB <- plot_histogram_AB(N_to_trigger_notest, N_to_trigger_test, xlim_num_to_trigger+1)  
+# plot_num_to_trigger_AB
+# plot_num_to_trigger_diff <- plot_histogram_ABdiff(N_to_trigger_notest, N_to_trigger_test, xlim_num_to_trigger)  
 # 
-# ggplot() + 
-#   geom_histogram(aes(x = B_minus_A), alpha = 0.5) +
-#   geom_vline(aes(xintercept = 0)) + 
-#   theme_niwot() + 
-#   labs(x = "", y = "") + 
-#   theme(axis.line.y = element_blank(),
-#         axis.text.y = element_blank(),
-#         axis.ticks.y = element_blank()) + 
-#   xlim(-max(abs(B_minus_A)), max(abs(B_minus_A)))
+# num_bins <- xlim_num_to_secondary
+# plot_num_to_secondary_AB <- plot_histogram_AB(N_to_1_notest, N_to_1_test, xlim_num_to_secondary) 
+# plot_num_to_secondary_diff <- plot_histogram_ABdiff(N_to_1_notest, N_to_1_test, xlim_num_to_secondary)  
+#   
+# # PLOTS - time to X number of cases
+# # lambda = 1, AB
+# 
+# num_bins <- xlim_lambda1_AB
+# plot_time_to_1_lambda1_AB <- plot_histogram_AB(time_to_1_lambda1_notest, time_to_1_lambda1_test, xlim_lambda1_AB)  
+# plot_time_to_10_lambda1_AB <- plot_histogram_AB(time_to_10_lambda1_notest, time_to_10_lambda1_test, xlim_lambda1_AB)  
+# plot_time_to_100_lambda1_AB <- plot_histogram_AB(time_to_100_lambda1_notest, time_to_100_lambda1_test, xlim_lambda1_AB)  
+# 
+# # lambda = 1, diff
+# num_bins <- xlim_lambda1_diff
+# plot_time_to_1_lambda1_diff <- plot_histogram_ABdiff(time_to_1_lambda1_notest, time_to_1_lambda1_test, xlim_lambda1_diff)  
+# plot_time_to_10_lambda1_diff <- plot_histogram_ABdiff(time_to_10_lambda1_notest, time_to_10_lambda1_test, xlim_lambda1_diff) 
+# plot_time_to_100_lambda1_diff <- plot_histogram_ABdiff(time_to_100_lambda1_notest, time_to_100_lambda1_test, xlim_lambda1_diff) 
+# 
+# # lambda = 1/7, AB
+# num_bins <- xlim_lambda17_AB
+# plot_time_to_1_lambda17_AB <- plot_histogram_AB(time_to_1_lambda17_notest, time_to_1_lambda17_test, xlim_lambda17_AB)  
+# plot_time_to_10_lambda17_AB <- plot_histogram_AB(time_to_10_lambda17_notest, time_to_10_lambda17_test, xlim_lambda17_AB)  
+# plot_time_to_100_lambda17_AB <- plot_histogram_AB(time_to_100_lambda17_notest, time_to_100_lambda17_test, xlim_lambda17_AB)  
+# 
+# # lambda = 1/7, diff
+# num_bins <- xlim_lambda17_diff
+# plot_time_to_1_lambda17_diff <- plot_histogram_ABdiff(time_to_1_lambda17_notest, time_to_1_lambda17_test, xlim_lambda17_diff)  
+# plot_time_to_10_lambda17_diff <- plot_histogram_ABdiff(time_to_10_lambda17_notest, time_to_10_lambda17_test, xlim_lambda17_diff) 
+# plot_time_to_100_lambda17_diff <- plot_histogram_ABdiff(time_to_100_lambda17_notest, time_to_100_lambda17_test, xlim_lambda17_diff) 
+# 
+# # lambda = 1/14, AB
+# num_bins <- xlim_lambda114_AB
+# plot_time_to_1_lambda114_AB <- plot_histogram_AB(time_to_1_lambda114_notest, time_to_1_lambda114_test, xlim_lambda114_AB)  
+# plot_time_to_10_lambda114_AB <- plot_histogram_AB(time_to_10_lambda114_notest, time_to_10_lambda114_test, xlim_lambda114_AB)  
+# plot_time_to_100_lambda114_AB <- plot_histogram_AB(time_to_100_lambda114_notest, time_to_100_lambda114_test, xlim_lambda114_AB)  
+# 
+# # lambda = 1/14, diff
+# num_bins <- xlim_lambda114_diff
+# plot_time_to_1_lambda114_diff <- plot_histogram_ABdiff(time_to_1_lambda114_notest, time_to_1_lambda114_test, xlim_lambda114_diff)  
+# plot_time_to_10_lambda114_diff <- plot_histogram_ABdiff(time_to_10_lambda114_notest, time_to_10_lambda114_test, xlim_lambda114_diff) 
+# plot_time_to_100_lambda114_diff <- plot_histogram_ABdiff(time_to_100_lambda114_notest, time_to_100_lambda114_test, xlim_lambda114_diff) 
+# 
+# grid.arrange(plot_num_to_trigger_AB, plot_num_to_trigger_diff,
+#              plot_num_to_secondary_AB, plot_num_to_secondary_diff,
+#              nrow = 2, ncol = 2, widths = unit(c(90, 90), c("mm", "mm")))#, heights = unit(c(70), c("mm")))
+# 
+# grid.arrange(plot_time_to_1_lambda1_AB, plot_time_to_1_lambda1_diff,
+#              plot_time_to_10_lambda1_AB, plot_time_to_10_lambda1_diff,
+#              plot_time_to_100_lambda1_AB, plot_time_to_100_lambda1_diff,
+#              
+#              plot_time_to_1_lambda17_AB, plot_time_to_1_lambda17_diff,
+#              plot_time_to_10_lambda17_AB, plot_time_to_10_lambda17_diff,
+#              plot_time_to_100_lambda17_AB, plot_time_to_100_lambda17_diff,
+#              
+#              plot_time_to_1_lambda114_AB, plot_time_to_1_lambda114_diff,
+#              plot_time_to_10_lambda114_AB, plot_time_to_10_lambda114_diff,
+#              plot_time_to_100_lambda114_AB, plot_time_to_100_lambda114_diff,
+#              nrow = 9, ncol = 2, widths = unit(c(90, 90), c("mm", "mm")))#, heights = unit(c(70), c("mm")))
+

@@ -6,7 +6,7 @@ if (this_pathogen == "SARS-CoV-1") {
   r <- 0.041
   LOD_PCR <- 2.6 # log10 copies/mL
   generation_interval <- 8.4
-  infectious_threshold <- 6.5 # FIXME
+  infectious_threshold <- 7
   
   # VECTOR PARAMETERS
   # Stochastically draw num_draws viral load trajectories
@@ -110,7 +110,10 @@ if (this_pathogen == "SARS-CoV-1") {
   # t_duration is equivalent to time of clearance for SARS-CoV-2, not including hosp. here 
   t_duration <- t_clearance
   
+} else {
+  print("ERROR: typo or unknown name for this_pathogen")
 }
+
 # INFECTIOUS THRESHOLD -- CALCULATE BEGIN AND END OF INF. PERIOD
 max_t <- max(t_clearance)
 time_vec <- seq(0, max_t, by = 0.5)
