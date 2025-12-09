@@ -13,4 +13,4 @@ The results used in the published paper are also stored as results/"pathogen"_re
 
 `get_pathogen_params.R`: specifies pathogen specific parameters and calculate normalizing constant
 
-'SARS_1_lognormal_incubation_period.R` and `SARS_1_time_to_hosp.R`: details for converting literature estimates to estimate necessary model parameters for SARS-CoV-1
+`SARS_1_lognormal_incubation_period.R` and `SARS_1_time_to_hosp.R`: details for converting literature estimates to estimate necessary model parameters for SARS-CoV-1
