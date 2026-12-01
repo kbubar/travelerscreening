@@ -91,9 +91,8 @@ if (this_pathogen == "SARS-CoV-1") {
   # SCALAR PARAMETERS
   R0 <- 1.26 # Goyal2021
   k <- 2.36 # Goyal2021
-  r <- 0.2 # FIXME: IS THIS EVER USED?
+  r <- 0.2 
   
-  # Params from Casey
   LOD_PCR <- 2.95
   infectious_threshold <- 4
   generation_interval <- 2.6
