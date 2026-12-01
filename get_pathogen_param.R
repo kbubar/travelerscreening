@@ -6,7 +6,7 @@ if (this_pathogen == "SARS-CoV-1") {
   r <- 0.041
   LOD_PCR <- 2.6 # log10 copies/mL
   generation_interval <- 8.4
-  infectious_threshold <- 7
+  infectious_threshold <- 6.5 # change for sensitivity analysis {5.5, 7.5}
   
   # VECTOR PARAMETERS
   # Stochastically draw num_draws viral load trajectories
@@ -67,7 +67,7 @@ if (this_pathogen == "SARS-CoV-1") {
   r <- 0.11
   LOD_PCR <- 2.7 # log10 copies/mL
   generation_interval <- 13
-  infectious_threshold <- 8
+  infectious_threshold <- 7 # change for sensitivity analysis {6, 8}
   
   # VECTOR PARAMETERS:
   # Stochastically draw num_draws viral load trajectories
